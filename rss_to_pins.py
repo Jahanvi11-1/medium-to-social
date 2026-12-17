@@ -76,7 +76,7 @@ Generate EXACTLY 3 objects in "pinterest_pins" and EXACTLY 5 objects in "carouse
 """
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
     cleaned = response.text.strip()
