@@ -10,17 +10,28 @@ from google import genai
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
-# ── Configuration (Customize your brand here!) ───────────────────────────────
+# ── Configuration (Locked Brand: Obsidian + Acid Lime) ───────────────────────
 RSS_URL = "https://medium.com/feed/@supportio"
 BRAND_HANDLE = "@supportio"
 BRAND_NAME = "Supportio"
-PRIMARY_COLOR = "#0F172A"   # Deep slate background
-ACCENT_COLOR = "#38BDF8"    # Bright sky-blue highlight
-TEXT_COLOR = "#F8FAFC"      # Crisp off-white text
+
+BG_COLOR = "#070707"
+GRID_COLOR = "rgba(255,255,255,0.065)"
+CARD_BG = "#111111"
+CARD_BORDER = "2px solid #262626"
+ACCENT = "#C8FF00"      # Acid Lime (swap to #FF5E1A or #00F5D4 if desired)
+TEXT_MAIN = "#F5F5F5"
+TEXT_MUTED = "#A1A1AA"
 
 LAST_SEEN_FILE = Path("last_seen.json")
 OUTPUT_DIR = Path("output")
 OUTPUT_DIR.mkdir(exist_ok=True)
+
+GOOGLE_FONTS = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+"""
 
 
 def strip_html(raw: str) -> str:
@@ -89,49 +100,85 @@ def pin_html(pin: Dict[str, str], index: int) -> str:
 <html>
 <head>
 <meta charset="utf-8" />
+{GOOGLE_FONTS}
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     width: 1000px; height: 1500px;
-    background: linear-gradient(160deg, {PRIMARY_COLOR} 0%, #1E293B 100%);
-    color: {TEXT_COLOR};
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: {BG_COLOR};
+    background-image:
+      linear-gradient({GRID_COLOR} 1px, transparent 1px),
+      linear-gradient(90deg, {GRID_COLOR} 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: {TEXT_MAIN};
+    font-family: 'DM Sans', sans-serif;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 90px 80px;
+    padding: 88px 74px;
   }}
-  .badge {{
+  .topbar {{
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px; font-weight: 700; letter-spacing: 1px;
+  }}
+  .handle {{ color: {ACCENT}; text-transform: uppercase; }}
+  .pin-num {{ color: {TEXT_MUTED}; }}
+  .hero {{ margin: 40px 0; }}
+  .tag {{
     display: inline-block;
-    background: {ACCENT_COLOR}; color: {PRIMARY_COLOR};
-    font-weight: 800; font-size: 28px; letter-spacing: 2px;
-    padding: 16px 32px; border-radius: 999px;
+    background: {ACCENT}; color: {BG_COLOR};
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 700; letter-spacing: 1.5px;
+    padding: 12px 24px; border-radius: 6px;
     text-transform: uppercase;
+    margin-bottom: 38px;
   }}
   .headline {{
-    font-size: 86px; font-weight: 900; line-height: 1.08;
-    margin-top: 60px; margin-bottom: 40px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 88px; font-weight: 800; line-height: 1.04;
+    letter-spacing: -2.5px;
+    margin-bottom: 46px;
+  }}
+  .box {{
+    background: {CARD_BG};
+    border: {CARD_BORDER};
+    border-left: 6px solid {ACCENT};
+    border-radius: 14px;
+    padding: 38px 42px;
   }}
   .subtext {{
-    font-size: 40px; line-height: 1.4; color: #CBD5E1;
+    font-size: 38px; line-height: 1.44; color: {TEXT_MUTED}; font-weight: 500;
   }}
   .footer {{
-    border-top: 2px solid #334155; padding-top: 40px;
+    border-top: 2px solid #262626;
+    padding-top: 34px;
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 32px; font-weight: 600; color: {ACCENT_COLOR};
+  }}
+  .brand {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px; font-weight: 700; color: {TEXT_MAIN};
   }}
   .cta {{
-    background: {TEXT_COLOR}; color: {PRIMARY_COLOR};
-    padding: 18px 34px; border-radius: 16px; font-weight: 800;
+    background: {TEXT_MAIN}; color: {BG_COLOR};
+    padding: 18px 34px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 28px; font-weight: 800;
   }}
 </style>
 </head>
 <body>
-  <div>
-    <div class="badge">{html.escape(pin["badge"])}</div>
+  <div class="topbar">
+    <span class="handle">{BRAND_HANDLE}</span>
+    <span class="pin-num">GUIDE 0{index}</span>
+  </div>
+  <div class="hero">
+    <div class="tag">{html.escape(pin["badge"])}</div>
     <div class="headline">{html.escape(pin["headline"])}</div>
-    <div class="subtext">{html.escape(pin["subtext"])}</div>
+    <div class="box">
+      <div class="subtext">{html.escape(pin["subtext"])}</div>
+    </div>
   </div>
   <div class="footer">
-    <span>{BRAND_HANDLE} · Medium</span>
+    <span class="brand">{BRAND_NAME} · Medium</span>
     <span class="cta">Read Full Guide →</span>
   </div>
 </body>
@@ -139,58 +186,129 @@ def pin_html(pin: Dict[str, str], index: int) -> str:
 
 
 def slide_html(slide: Dict[str, Any], num: int, total: int) -> str:
-    bullets_html = "".join(
-        f'<li>{html.escape(b)}</li>' for b in slide.get("bullets", [])
+    is_first = (num == 1)
+    is_last = (num == total)
+
+    dots = "".join(
+        f'<span class="dot {"active" if i == num else ""}"></span>'
+        for i in range(1, total + 1)
     )
+
+    cards_html = "".join(
+        f'''<div class="card">
+              <div class="card-num">#{i:02d}</div>
+              <div class="card-text">{html.escape(b)}</div>
+            </div>'''
+        for i, b in enumerate(slide.get("bullets", []), start=1)
+    )
+
     return f"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8" />
+{GOOGLE_FONTS}
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     width: 1080px; height: 1350px;
-    background: {PRIMARY_COLOR};
-    color: {TEXT_COLOR};
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: {BG_COLOR};
+    background-image:
+      linear-gradient({GRID_COLOR} 1px, transparent 1px),
+      linear-gradient(90deg, {GRID_COLOR} 1px, transparent 1px);
+    background-size: 46px 46px;
+    color: {TEXT_MAIN};
+    font-family: 'DM Sans', sans-serif;
     display: flex; flex-direction: column; justify-content: space-between;
-    padding: 85px 80px;
+    padding: 76px 72px;
   }}
   .top {{
     display: flex; justify-content: space-between; align-items: center;
-    font-size: 26px; font-weight: 700; color: {ACCENT_COLOR}; letter-spacing: 2px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px; font-weight: 700;
+  }}
+  .handle {{
+    color: {ACCENT}; text-transform: uppercase; letter-spacing: 1px;
+  }}
+  .counter {{ color: {TEXT_MUTED}; }}
+  .content {{ margin: 20px 0; }}
+  .tag {{
+    display: inline-block;
+    color: {BG_COLOR};
+    background: {ACCENT};
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 10px 22px; border-radius: 6px;
+    margin-bottom: 30px;
+  }}
+  .big-num {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 148px; font-weight: 800; line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 3px {ACCENT};
+    margin-bottom: 24px;
   }}
   .headline {{
-    font-size: 68px; font-weight: 900; line-height: 1.12;
-    margin-bottom: 48px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: {84 if is_first else 66}px;
+    font-weight: 800; line-height: 1.05;
+    letter-spacing: -2.2px;
+    margin-bottom: 44px;
   }}
-  ul {{
-    list-style: none; font-size: 38px; line-height: 1.45; color: #E2E8F0;
+  .card {{
+    display: flex; align-items: flex-start; gap: 24px;
+    background: {CARD_BG};
+    border: {CARD_BORDER};
+    border-radius: 14px;
+    padding: 28px 32px;
+    margin-bottom: 22px;
   }}
-  li {{
-    margin-bottom: 28px; padding-left: 42px; position: relative;
+  .card-num {{
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 24px; font-weight: 700;
+    color: {ACCENT};
+    padding-top: 4px;
+    flex-shrink: 0;
   }}
-  li::before {{
-    content: "✔"; color: {ACCENT_COLOR}; position: absolute; left: 0; font-weight: 900;
+  .card-text {{
+    font-size: 33px; line-height: 1.38; color: #E4E4E7; font-weight: 500;
   }}
   .footer {{
-    border-top: 2px solid #334155; padding-top: 32px;
-    display: flex; justify-content: space-between; font-size: 28px; color: #94A3B8;
+    border-top: 2px solid #262626;
+    padding-top: 28px;
+    display: flex; justify-content: space-between; align-items: center;
   }}
+  .dots {{
+    display: flex; gap: 10px; align-items: center;
+  }}
+  .dot {{
+    width: 12px; height: 12px; border-radius: 99px;
+    background: #3F3F46;
+  }}
+  .dot.active {{
+    width: 34px; background: {ACCENT};
+  }}
+  .swipe {{
+    font-family: 'DM Sans', sans-serif;
+    font-size: 26px; font-weight: 700; color: {TEXT_MAIN};
+  }}
+  .swipe span {{ color: {ACCENT}; margin-left: 8px; }}
 </style>
 </head>
 <body>
   <div class="top">
-    <span>{html.escape(slide["tag"].upper())}</span>
-    <span>{num} / {total}</span>
+    <span class="handle">{BRAND_HANDLE}</span>
+    <span class="counter">{num:02d} / {total:02d}</span>
   </div>
-  <div>
+  <div class="content">
+    <div class="tag">{html.escape(slide["tag"])}</div>
+    {f'<div class="big-num">0{total}</div>' if is_first else ''}
     <div class="headline">{html.escape(slide["headline"])}</div>
-    <ul>{bullets_html}</ul>
+    {cards_html}
   </div>
   <div class="footer">
-    <span>{BRAND_HANDLE}</span>
-    <span>Swipe →</span>
+    <div class="dots">{dots}</div>
+    <div class="swipe">{"Comment MATERIAL for full guide" if is_last else "Swipe to learn"}<span>→</span></div>
   </div>
 </body>
 </html>"""
@@ -204,7 +322,7 @@ def render_assets(data: Dict[str, Any]) -> None:
         # Render 3 Pinterest Pins (1000x1500)
         pin_page = browser.new_page(viewport={"width": 1000, "height": 1500})
         for idx, pin in enumerate(data["pinterest_pins"], start=1):
-            pin_page.set_content(pin_html(pin, idx))
+            pin_page.set_content(pin_html(pin, idx), wait_until="networkidle")
             out_path = OUTPUT_DIR / f"pin_{idx}.png"
             pin_page.screenshot(path=str(out_path))
             print(f"Saved {out_path}")
@@ -213,7 +331,7 @@ def render_assets(data: Dict[str, Any]) -> None:
         slide_page = browser.new_page(viewport={"width": 1080, "height": 1350})
         total = len(data["carousel_slides"])
         for idx, slide in enumerate(data["carousel_slides"], start=1):
-            slide_page.set_content(slide_html(slide, idx, total))
+            slide_page.set_content(slide_html(slide, idx, total), wait_until="networkidle")
             out_path = OUTPUT_DIR / f"slide_{idx}.png"
             slide_page.screenshot(path=str(out_path))
             slide_paths.append(out_path)
