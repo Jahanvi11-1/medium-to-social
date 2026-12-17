@@ -1,1 +1,47 @@
 
+name: Medium to Pinterest & Carousels
+
+on:
+  schedule:
+    - cron: "0 * * * *"   # Checks every hour
+  workflow_dispatch:       # Lets you trigger manually anytime
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+
+      - name: Run Medium RSS generator
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python rss_to_pins.py
+
+      - name: Upload generated Pins & Carousels
+        if: ${{ hashFiles('output/*') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-assets-${{ github.run_number }}
+          path: output/
+
+      - name: Commit updated last_seen.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add last_seen.json
+          git diff --cached --quiet || git commit -m "chore: update last seen Medium post"
+          git push
