@@ -336,4 +336,42 @@ def render_assets(data: Dict[str, Any]) -> None:
     # Merge Carousel PNGs into LinkedIn PDF
     images = [Image.open(p).convert("RGB") for p in slide_paths]
     if images:
-        pdf_path = OUTPUT_
+        pdf_path = OUTPUT_DIR / "linkedin_carousel.pdf"
+        images[0].save(pdf_path, save_all=True, append_images=images[1:])
+        print(f"Saved {pdf_path}")
+
+
+def main() -> None:
+    feed = feedparser.parse(RSS_URL)
+    if not feed.entries:
+        print("No entries found in RSS feed.")
+        return
+
+    latest = feed.entries[0]
+    post_id = latest.get("id") or latest.get("link")
+    if post_id == load_last_seen():
+        print(f"No new post. Latest is still: {latest.title}")
+        return
+
+    print(f"New Medium post detected: {latest.title}")
+    raw_content = (
+        latest.content[0].value if latest.get("content") else latest.get("summary", "")
+    )
+    summary_text = strip_html(raw_content)
+
+    data = generate_social_content(latest.title, latest.link, summary_text)
+    render_assets(data)
+
+    # Save copy-paste captions & pin metadata
+    meta_out = {
+        "article_title": latest.title,
+        "article_url": latest.link,
+        **data,
+    }
+    (OUTPUT_DIR / "captions.json").write_text(json.dumps(meta_out, indent=2))
+    save_last_seen(post_id)
+    print("Done! All assets saved inside ./output/")
+
+
+if __name__ == "__main__":
+    main()
