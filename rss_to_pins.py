@@ -74,7 +74,7 @@ Return ONLY valid JSON with this exact schema (no markdown fences):
   ],
   "carousel_slides": [
     {{
-      "tag": "HOOK",
+      "tag": "2-word topic label like DEV GUIDE, AI BUILD, or SYSTEM DESIGN (never write HOOK or CTA)",
       "headline": "Scroll-stopping title",
       "bullets": ["Short point 1", "Short point 2"]
     }}
@@ -83,7 +83,7 @@ Return ONLY valid JSON with this exact schema (no markdown fences):
   "instagram_caption": "Friendly caption ending with: Comment MATERIAL for the full guide link!"
 }}
 
-Generate EXACTLY 3 objects in "pinterest_pins" and EXACTLY 5 objects in "carousel_slides" (Slide 1 = Hook, Slides 2-4 = Core Value/Comparison, Slide 5 = CTA pointing to {BRAND_HANDLE} on Medium).
+Generate EXACTLY 3 objects in "pinterest_pins" and EXACTLY 5 objects in "carousel_slides" (Slide 1 = opening grabber, Slides 2-4 = core value/comparison, Slide 5 = closing takeaway pointing to {BRAND_HANDLE} on Medium). Use reader-facing topic tags; NEVER use internal words like "HOOK" or "CTA" as a tag.
 """
 
     response = client.models.generate_content(
@@ -202,6 +202,8 @@ def slide_html(slide: Dict[str, Any], num: int, total: int) -> str:
         for i, b in enumerate(slide.get("bullets", []), start=1)
     )
 
+    tag_html = "" if (is_first or is_last) else f'<div class="tag">{html.escape(slide["tag"])}</div>'
+
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -240,13 +242,6 @@ def slide_html(slide: Dict[str, Any], num: int, total: int) -> str:
     text-transform: uppercase;
     padding: 10px 22px; border-radius: 6px;
     margin-bottom: 30px;
-  }}
-  .big-num {{
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 148px; font-weight: 800; line-height: 0.9;
-    color: transparent;
-    -webkit-text-stroke: 3px {ACCENT};
-    margin-bottom: 24px;
   }}
   .headline {{
     font-family: 'Plus Jakarta Sans', sans-serif;
@@ -301,8 +296,7 @@ def slide_html(slide: Dict[str, Any], num: int, total: int) -> str:
     <span class="counter">{num:02d} / {total:02d}</span>
   </div>
   <div class="content">
-    <div class="tag">{html.escape(slide["tag"])}</div>
-    {f'<div class="big-num">0{total}</div>' if is_first else ''}
+    {tag_html}
     <div class="headline">{html.escape(slide["headline"])}</div>
     {cards_html}
   </div>
@@ -342,42 +336,4 @@ def render_assets(data: Dict[str, Any]) -> None:
     # Merge Carousel PNGs into LinkedIn PDF
     images = [Image.open(p).convert("RGB") for p in slide_paths]
     if images:
-        pdf_path = OUTPUT_DIR / "linkedin_carousel.pdf"
-        images[0].save(pdf_path, save_all=True, append_images=images[1:])
-        print(f"Saved {pdf_path}")
-
-
-def main() -> None:
-    feed = feedparser.parse(RSS_URL)
-    if not feed.entries:
-        print("No entries found in RSS feed.")
-        return
-
-    latest = feed.entries[0]
-    post_id = latest.get("id") or latest.get("link")
-    if post_id == load_last_seen():
-        print(f"No new post. Latest is still: {latest.title}")
-        return
-
-    print(f"New Medium post detected: {latest.title}")
-    raw_content = (
-        latest.content[0].value if latest.get("content") else latest.get("summary", "")
-    )
-    summary_text = strip_html(raw_content)
-
-    data = generate_social_content(latest.title, latest.link, summary_text)
-    render_assets(data)
-
-    # Save copy-paste captions & pin metadata
-    meta_out = {
-        "article_title": latest.title,
-        "article_url": latest.link,
-        **data,
-    }
-    (OUTPUT_DIR / "captions.json").write_text(json.dumps(meta_out, indent=2))
-    save_last_seen(post_id)
-    print("Done! All assets saved inside ./output/")
-
-
-if __name__ == "__main__":
-    main()
+        pdf_path = OUTPUT_
