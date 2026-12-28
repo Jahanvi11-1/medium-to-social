@@ -3,8 +3,8 @@ name: Medium to Pinterest & Carousels
 
 on:
   schedule:
-    - cron: "0 * * * *"   # Checks every hour
-  workflow_dispatch:       # Lets you trigger manually anytime
+    - cron: '0 6,18 * * *'   # Checks at 11:30 AM and 11:30 PM IST daily
+  workflow_dispatch:
 
 permissions:
   contents: write
