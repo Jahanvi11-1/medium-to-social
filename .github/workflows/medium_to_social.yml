@@ -1,4 +1,3 @@
-
 name: Medium to Pinterest & Carousels
 
 on:
@@ -58,3 +57,11 @@ jobs:
           git add last_seen.json
           git diff --cached --quiet || git commit -m "chore: update last seen Medium post"
           git push
+
+      - name: Notify Make.com to auto-post
+        if: ${{ hashFiles('output/*') != '' }}
+        run: |
+          curl -X POST \
+            -H "Content-Type: application/json" \
+            -d @latest/captions.json \
+            "${{ secrets.MAKE_POST_WEBHOOK }}"
